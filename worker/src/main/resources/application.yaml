@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: mission-worker
+
+camunda:
+  client:
+    mode: self-managed
+    grpc-address: ${CAMUNDA_GRPC_ADDRESS:http://localhost:26500}
+    rest-address: ${CAMUNDA_REST_ADDRESS:http://localhost:8080}
+    execution-threads: ${CAMUNDA_WORKER_THREADS:4}
+    auth:
+      method: none
+
+logging:
+  level:
+    com.alvaro.mission: INFO

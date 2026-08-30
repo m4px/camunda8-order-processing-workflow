@@ -1,40 +1,54 @@
 package com.alvaro.mission.worker;
 
-import com.alvaro.mission.service.CurrencyConversionService;
-import com.alvaro.mission.service.CurrencyConversionService.ConversionResult;
+import com.alvaro.mission.model.order.OrderVariables;
+import com.alvaro.mission.service.MockInventoryApi;
+import com.alvaro.mission.service.MockPaymentApi;
 import io.camunda.client.api.response.ActivatedJob;
 import io.camunda.client.annotation.JobWorker;
+import java.math.BigDecimal;
 import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 @Component
-public class MissionCodeWorker {
+public class OrderProcessingWorker {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(MissionCodeWorker.class);
-    private final CurrencyConversionService conversionService;
+    private final MockPaymentApi paymentApi;
+    private final MockInventoryApi inventoryApi;
 
-    public MissionCodeWorker(CurrencyConversionService conversionService) {
-        this.conversionService = conversionService;
+    public OrderProcessingWorker(
+            MockPaymentApi paymentApi,
+            MockInventoryApi inventoryApi) {
+        this.paymentApi = paymentApi;
+        this.inventoryApi = inventoryApi;
     }
 
-    @JobWorker(type = "converter-moeda")
-    public Map<String, Object> converterMoeda(ActivatedJob job) {
-        Map<String, Object> variaveis = job.getVariablesAsMap();
-        ConversionResult resultado = conversionService.converter(
-                variaveis.get("valor"),
-                variaveis.get("moeda"));
+    @JobWorker(type = "reserve-inventory")
+    public Map<String, Object> reserveInventory(ActivatedJob job) {
+        OrderVariables order = job.getVariablesAsType(OrderVariables.class);
+        boolean reserved = inventoryApi.reserve(
+                order.productId(),
+                order.requestedQuantity());
 
-        LOGGER.info(
-                "Job {} concluído | moeda={} | valor={} | cotacao={} | valorBrl={} | recibo=\"{}\"",
-                job.getKey(),
-                resultado.moeda(),
-                resultado.valor().toPlainString(),
-                resultado.cotacao().toPlainString(),
-                resultado.valorBrl().toPlainString(),
-                resultado.recibo());
+        return Map.of("inventoryReserved", reserved);
+    }
 
-        return resultado.comoVariaveis();
+    @JobWorker(type = "charge-payment")
+    public Map<String, Object> chargePayment(ActivatedJob job) {
+        OrderVariables order = job.getVariablesAsType(OrderVariables.class);
+        BigDecimal amount = order.unitPrice()
+                .multiply(BigDecimal.valueOf(order.requestedQuantity()));
+        boolean approved = paymentApi.charge(amount);
+
+        return Map.of("paymentApproved", approved);
+    }
+
+    @JobWorker(type = "release-inventory")
+    public Map<String, Object> releaseInventory(ActivatedJob job) {
+        OrderVariables order = job.getVariablesAsType(OrderVariables.class);
+        inventoryApi.release(
+                order.productId(),
+                order.requestedQuantity());
+
+        return Map.of("inventoryReleased", true);
     }
 }
