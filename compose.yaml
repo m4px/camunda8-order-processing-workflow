@@ -1,0 +1,7 @@
+name: camunda
+
+include:
+  - path:
+      - ./infra/camunda/docker-compose.yaml
+      - ./infra/camunda/docker-compose.override.yaml
+    env_file: ./infra/camunda/.env
