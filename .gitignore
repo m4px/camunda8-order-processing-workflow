@@ -3,4 +3,5 @@ target/
 .vscode/
 *.log
 .env
+!infra/camunda/.env
 *-data/
