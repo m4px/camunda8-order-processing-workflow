@@ -68,6 +68,22 @@ Expected outcome: inventory is reserved, payment is declined, and compensation r
 
 On PowerShell, use `curl.exe` instead of `curl`.
 
+## Example runs
+
+Screenshots from Operate after each of the requests above:
+
+**Successful order**
+
+![Order successful in Operate](screenshots/order-successful.png)
+
+**Insufficient inventory**
+
+![Order rejected: out of stock](screenshots/out-of-stock.png)
+
+**Payment declined**
+
+![Order cancelled with inventory compensation](screenshots/payment-declined.png)
+
 ## Tests
 
 Tests run automatically during the Docker build. With Maven installed, they can also be run directly:
